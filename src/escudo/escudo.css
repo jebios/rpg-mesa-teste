@@ -1,0 +1,5 @@
+/* Ajustes específicos do Escudo do Mestre */
+.player-musica{position:fixed;left:12px;right:12px;bottom:12px;z-index:40;display:flex;align-items:center;gap:10px;padding:10px 14px;background:#202736;border:1px solid var(--gold);border-radius:12px;box-shadow:var(--shadow)}
+main{padding-bottom:110px}
+#comp-itens details{display:block;padding:8px 10px}
+#comp-itens summary::marker{color:var(--gold)}

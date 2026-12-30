@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Smoke test</title></head>
+<body><pre id="result">AGUARDANDO</pre>
+<script type="module">
+const out=[];
+const ok=(c,m)=>{ if(!c) throw new Error(m); out.push('OK: '+m); };
+try {
+  const v = (await (await fetch('../assets/version.txt')).text()).trim();
+  const R = await import(`../assets/rules-v${v}.js`);
+  const L = await import(`../assets/loader-v${v}.js`);
+  const I = await import(`../assets/initiative-v${v}.js`);
+  const D = await import(`../assets/dice-v${v}.js`);
+  const B = await import(`../assets/backend-local-v${v}.js`);
+  const comp = await L.loadCompendium('../data');
+  ok(R.mod(16)===3 && R.profBonus(5)===3, 'mod e prof');
+  ok(comp.species.some(s=>s.id==='elfo-drow') && comp.spells.some(s=>s.id==='luzes-dancantes'), 'compêndio + injeções');
+  ok(comp.subclasses.mago.some(s=>s.id==='cronurgia'), 'subclasse Cronurgia');
+  const c = R.buildCharacter({name:'Teste',build:{speciesId:'elfo-drow',classes:[{id:'mago',level:3}],abilities:{for:16,int:16,con:12}},inventory:[{nome:'Anel',equipado:true,reqSint:false,bonusPericia:{furtividade:2}}]});
+  const d = R.derive(c,comp);
+  ok(d.totalLevel===3 && d.pvMax===17 && d.slotsDefault[1]===4, 'derive PV/spaços');
+  ok(d.skills.furtividade.item===2, 'bônus de perícia de item');
+  const magias = R.speciesSpellsFor(c,comp);
+  ok(magias.length===2 && magias[0].gratis, 'magias de espécie no nível 3');
+  ok(R.speciesCast(c,comp).cd===10, 'CD conjuração espécie');
+  ok(R.weaponAttack(c,{dano:'1d4',acerto:1,bonusDano:2}).acerto===6, 'ataque de arma');
+  const h = R.addDamage({hp:{current:12,max:20,temp:3}},9);
+  ok(h.hp.current===6 && h.hp.temp===0, 'PV temporário');
+  ok(R.newBattle(R.recordHit({dealt:{hits:[],last:0}},7)).dealt.last===7, 'dano causado');
+  ok(R.longRest({hp:{current:1,max:10,temp:2},speciesUses:{a:true},exhaustion:1}).hp.current===10, 'descanso longo');
+  ok(I.montarOrdem([{nome:'A',iniciativa:10},{nome:'B',iniciativa:20}])[0].nome==='B', 'ordem de iniciativa');
+  ok(D.rollExpr('2d6+3').total>=5, 'rolagem de dados');
+  await B.backendLocal.init();
+  const u = B.backendLocal.currentUser();
+  ok(u && u.uid==='demo-jog', 'backend demo');
+  const chars = await new Promise(r=>B.backendLocal.onCharacters(u.uid,r));
+  ok(chars.length>=1, 'personagens demo');
+  const camp = await B.backendLocal.createCampaign('Teste Sala',u.uid);
+  ok(camp.codigo.length===7, 'criar sala');
+  const res = B.backendLocal.deliverItem(camp.id,'demo-pc-1',{nome:'Poção Teste',preco:10,moeda:'po'},10,'po');
+  ok(res.ok && res.troco?.po===6 && res.troco?.pl===3, 'entrega e troco: '+JSON.stringify(res));
+  const falha = B.backendLocal.deliverItem(camp.id,'demo-pc-1',{nome:'Caríssimo'},999999,'po');
+  ok(!falha.ok, 'bloqueio sem fundos');
+  out.push('CORE OK');
+
+  // E2E nos iframes
+  const e2e = async (src, verificar) => {
+    localStorage.removeItem('grimorio_char');
+    localStorage.removeItem('escudo_camp');
+    const f = document.createElement('iframe');
+    f.src = src;
+    f.style.cssText='width:900px;height:800px;border:0';
+    document.body.appendChild(f);
+    await new Promise((resolve,reject)=>{
+      const t=setTimeout(()=>reject(new Error('timeout iframe '+src)),8000);
+      f.onload=()=>{ setTimeout(()=>{clearTimeout(t);resolve();},700); };
+    });
+    await verificar(f.contentWindow, f.contentDocument);
+    f.remove();
+  };
+  await e2e('../grimorio.html?demo=1', async (w,doc)=>{
+    ok(!!w.App && w.App.comp && w.App.user, 'grimório inicializou');
+    ok(doc.querySelector('#app').textContent.includes('Lyra'), 'grimório lista personagem demo');
+    doc.querySelector('[data-abrir="demo-pc-1"]').click();
+    await new Promise(r=>setTimeout(r,120));
+    ok(doc.querySelector('#app').textContent.includes('Pontos de Vida'), 'grimório aba Combate');
+    for (const aba of ['ficha','magias','tracos','talentos','itens','mapas','conta']) {
+      doc.querySelector(`[data-aba="${aba}"]`).click();
+      await new Promise(r=>setTimeout(r,60));
+      ok(!doc.querySelector('#aba-conteudo').textContent.includes('undefined'), 'grimório aba '+aba+' sem undefined');
+    }
+    doc.querySelector('[data-aba="ficha"]').click(); await new Promise(r=>setTimeout(r,60));
+    ok(doc.querySelector('#app').textContent.includes('Cronurgia')===false, 'ficha renderiza');
+    doc.querySelector('[data-aba="tracos"]').click(); await new Promise(r=>setTimeout(r,60));
+    ok(doc.querySelector('#aba-conteudo').textContent.includes('Cronurgia'), 'traços da subclasse Cronurgia');
+  });
+  await e2e('../escudo.html?demo=1', async (w,doc)=>{
+    ok(!!w.App && w.App.comp && w.App.catalogo.length>15, 'escudo inicializou com catálogo: '+w.App.catalogo.length);
+    ok(doc.querySelector('#app').textContent.includes('A Cripta das Sombras'), 'escudo lista campanha demo');
+    doc.querySelector('[data-entrar="demo-camp"]').click();
+    await new Promise(r=>setTimeout(r,150));
+    ok(doc.querySelector('#app').textContent.includes('Lyra'), 'escudo aba Jogadores');
+    for (const aba of ['combate','npcs','historia','sessao','itens','mapas','musica','jogadores']) {
+      doc.querySelector(`[data-aba="${aba}"]`).click();
+      await new Promise(r=>setTimeout(r,60));
+      const txt=doc.querySelector('#aba-conteudo').textContent;
+      ok(!txt.includes('undefined'), 'escudo aba '+aba+' sem undefined');
+    }
+    doc.querySelector('[data-aba="npcs"]').click(); await new Promise(r=>setTimeout(r,60));
+    ok(doc.querySelector('#aba-conteudo').textContent.includes('Boticária Nissa'), 'NPC vendedor');
+  });
+  document.getElementById('result').textContent = 'SMOKE OK\n'+out.join('\n');
+} catch (e) {
+  document.getElementById('result').textContent = 'SMOKE FAIL: '+(e.stack||e.message)+'\n'+out.join('\n');
+}
+</script></body></html>

@@ -1,0 +1,28 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"></head><body><pre id="r"></pre>
+<script type="module">
+const out=[];
+const medir = async (page, camp, char, abas) => {
+  localStorage.removeItem('grimorio_char'); localStorage.removeItem('escudo_camp');
+  if (char) localStorage.setItem('grimorio_char',char);
+  if (camp) localStorage.setItem('escudo_camp',camp);
+  const f=document.createElement('iframe'); f.style.cssText='width:390px;height:844px;border:0'; f.src='../'+page+'?demo=1';
+  document.body.appendChild(f);
+  await new Promise(r=>f.onload=()=>setTimeout(r,600));
+  const w=f.contentWindow, doc=f.contentDocument;
+  const chk=(rotulo)=>{
+    const sw=w.document.documentElement.scrollWidth;
+    out.push(`${page} ${rotulo}: scrollWidth=${sw} viewport=${w.innerWidth} ${sw<=w.innerWidth+1?'OK':'OVERFLOW'}`);
+  };
+  chk('inicial');
+  const off=[...doc.querySelectorAll('*')].filter(e=>e.getBoundingClientRect().right>w.innerWidth+2).slice(0,12).map(e=>`${e.tagName}.${e.className} right=${Math.round(e.getBoundingClientRect().right)} txt=${(e.textContent||'').trim().slice(0,30)}`);
+  out.push('  OFENSORES: '+off.join(' | '));
+  for(const aba of abas){
+    const b=doc.querySelector(`[data-aba="${aba}"]`); if(!b) continue;
+    b.click(); await new Promise(r=>setTimeout(r,40)); chk('aba '+aba);
+  }
+  f.remove();
+};
+await medir('grimorio.html','', 'demo-pc-1', ['combate','ficha','magias','tracos','talentos','itens','mapas','conta']);
+await medir('escudo.html','demo-camp','', ['jogadores','combate','npcs','historia','sessao','itens','mapas']);
+document.getElementById('r').textContent=out.join('\n');
+</script></body></html>

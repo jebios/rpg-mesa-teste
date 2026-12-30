@@ -1,0 +1,5 @@
+/* Ajustes específicos do Grimório do Aventureiro */
+#aba-conteudo .stat-box .v{color:#ffd58a}
+#aba-conteudo .item-row .tit{color:#f3f6fb}
+#busca-item,#busca-nota{background:#121720}
+.pill-tabs button.on{background:linear-gradient(180deg,#e9be6a,#c28d35)}

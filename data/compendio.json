@@ -1,0 +1,18 @@
+{
+  "fonte": "Compêndio base D&D 2024 (pt-BR) — conteúdo adicional importável",
+  "versao": 1,
+  "spells": [
+    {"id":"comp-adivinhar","nome":"Adivinhar","nivel":4,"escola":"Adivinhação","tempo":"Ação","alcance":"Pessoal","componentes":"V,S,M","duracao":"Concentração, até 10 min","classes":["bardo","clerigo","mago","feiticeiro"],"descricao":"Receba uma resposta veraz de um oráculo sobre um futuro próximo."},
+    {"id":"comp-invisibilidade","nome":"Invisibilidade","nivel":2,"escola":"Ilusão","tempo":"Ação","alcance":"Toque","componentes":"V,S,M","duracao":"Concentração, até 1 min","classes":["bardo","bruxo","mago","feiticeiro"],"descricao":"A criatura tocada fica Invisível até atacar ou conjurar uma magia."}
+  ],
+  "items": [
+    {"id":"comp-amuleto-saude","nome":"Amuleto da Saúde","categoria":"Itens Mágicos","peso":0.5,"custo":"Raro","reqSint":true,"bonusAtr":{"con":2},"efeito":"+2 em Constituição enquanto estiver sintonizado."}
+  ],
+  "subclasses": {
+    "guerreiro": [
+      {"id":"comp-batedor","nome":"Batedor", "intro":"Um combatente veloz que abre caminho no campo de batalha.", "caracteristicas":[
+        {"nome":"Investida", "nivel":3, "desc":"Ao se mover pelo menos 6 metros em linha reta, ganhe +2 no dano do próximo ataque."}
+      ]}
+    ]
+  }
+}

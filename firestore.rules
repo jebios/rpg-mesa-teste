@@ -1,0 +1,37 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function logado() { return request.auth != null; }
+    function dono(d) { return d.data.ownerUid == request.auth.uid; }
+    function daMesa(campId) {
+      let c = get(/databases/$(database)/documents/campaigns/$(campId)).data;
+      return c.dmUid == request.auth.uid || c.members[request.auth.uid] == true;
+    }
+    function ehMestre(campId) {
+      return get(/databases/$(database)/documents/campaigns/$(campId)).data.dmUid == request.auth.uid;
+    }
+
+    match /characters/{charId} {
+      allow read: if logado() && (dono(resource) || daMesa(resource.data.campaignId));
+      allow create: if logado() && dono(request.resource);
+      allow update, delete: if logado() && dono(resource);
+    }
+    match /campaigns/{campId} {
+      allow read: if logado() && daMesa(campId);
+      allow create: if logado() && request.resource.data.dmUid == request.auth.uid;
+      allow update: if logado() && ehMestre(campId);
+      allow delete: if logado() && ehMestre(campId);
+      match /combat/{docId} {
+        allow read: if logado() && daMesa(campId);
+        allow write: if logado() && ehMestre(campId);
+      }
+    }
+    match /dmdocs/{docId} {
+      allow read, write: if logado() && ehMestre(docId.split(':')[0]);
+    }
+    match /config/{docId} {
+      allow read: if logado();
+      allow write: if false; // importação de compêndio via Admin SDK / console
+    }
+  }
+}

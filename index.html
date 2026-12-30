@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f1218">
+<title>RPG Mesa · D&D 2024</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<style>
+:root{--bg:#0f1218;--card:#1c222d;--line:#313b4c;--gold:#e0b15b;--text:#eef1f6;--muted:#9aa6b8}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at top,#1c2433,var(--bg) 55%);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;display:flex;align-items:center;justify-content:center;padding:20px}
+main{max-width:780px;width:100%;text-align:center}h1{font-size:clamp(28px,6vw,44px);margin:0;color:var(--gold)}p.sub{color:var(--muted);margin:10px 0 28px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;text-align:left}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;display:flex;flex-direction:column;gap:10px}
+.card h2{margin:0;color:#f5d38c;font-size:20px}.card p{margin:0;color:var(--muted);font-size:14px;line-height:1.5}
+.btn{display:inline-block;padding:10px 14px;border-radius:8px;background:linear-gradient(180deg,#e0b15b,#c3903d);color:#1b1408;font-weight:700;text-decoration:none;text-align:center}
+.btn.sec{background:#232b38;color:var(--text);border:1px solid var(--line)}
+footer{margin-top:28px;color:var(--muted);font-size:12px}
+</style>
+</head>
+<body>
+<main>
+  <h1>⚔ RPG Mesa</h1>
+  <p class="sub">Grimório do Aventureiro + Escudo do Mestre · D&D 2024 (5.5e) em português</p>
+  <div class="grid">
+    <section class="card">
+      <h2>🧙 Grimório do Aventureiro</h2>
+      <p>Ficha do jogador no celular: personagens, PV, magias, inventário, moedas, anotações, fotos e entrada na mesa por código.</p>
+      <a class="btn" href="grimorio.html">Abrir Grimório</a>
+      <a class="btn sec" href="grimorio.html?demo=1">Testar modo demo</a>
+    </section>
+    <section class="card">
+      <h2>🛡 Escudo do Mestre</h2>
+      <p>Painel do Mestre: campanhas, jogadores, iniciativa, NPCs com drops e loja, história, sessão, itens, mapas e música.</p>
+      <a class="btn" href="escudo.html">Abrir Escudo</a>
+      <a class="btn sec" href="escudo.html?demo=1">Testar modo demo</a>
+    </section>
+  </div>
+  <footer>PWA instalável · Sincronização em tempo real via Firebase (configure as credenciais nos HTMLs) · Modo demo salvo apenas neste navegador</footer>
+</main>
+</body>
+</html>
