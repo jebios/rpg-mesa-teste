@@ -13,6 +13,9 @@ try {
   const B = await import(`../assets/backend-local-v${v}.js`);
   const comp = await L.loadCompendium('../data');
   ok(R.mod(16)===3 && R.profBonus(5)===3, 'mod e prof');
+  ok(R.POINT_BUY_TOTAL===27 && [8,9,10,11,12,13,14,15].map(R.pointBuyCost).join(',')==='0,1,2,3,4,5,7,9', 'tabela de compra de pontos');
+  ok(R.pointBuyRemaining({for:15,des:14,con:13,int:12,sab:10,car:8})===0, 'compra de pontos fecha em 27');
+  ok(R.pointBuyBaseFromAbilities({for:8,des:17,con:10,int:15,sab:8,car:11},{des:2,car:1},'int').des===15, 'reconstrução da base com bônus de espécie');
   ok(comp.species.some(s=>s.id==='elfo-drow') && comp.spells.some(s=>s.id==='luzes-dancantes'), 'compêndio + injeções');
   ok(comp.subclasses.mago.some(s=>s.id==='cronurgia'), 'subclasse Cronurgia');
   const c = R.buildCharacter({name:'Teste',build:{speciesId:'elfo-drow',classes:[{id:'mago',level:3}],abilities:{for:16,int:16,con:12}},inventory:[{nome:'Anel',equipado:true,reqSint:false,bonusPericia:{furtividade:2}}]});

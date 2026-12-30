@@ -1,5 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { buildCharacter, derive, mod, profBonus, itemBonus, speciesSpellsFor, speciesCast, weaponAttack } from '../../src/core/rules.js';
+import {
+  buildCharacter, derive, mod, profBonus, itemBonus, speciesSpellsFor, speciesCast, weaponAttack,
+  POINT_BUY_TOTAL, POINT_BUY_MIN, POINT_BUY_MAX, pointBuyCost, pointBuySpent, pointBuyRemaining, pointBuyBaseFromAbilities
+} from '../../src/core/rules.js';
 import { normalizeCompendium } from '../../src/compendium/loader.js';
 
 describe('regras de personagem', () => {
@@ -50,5 +53,23 @@ describe('regras de personagem', () => {
     const atk = weaponAttack(c, { dano: '1d8', acerto: 1, bonusDano: 2 });
     expect(atk.acerto).toBe(3 + 2 + 1);
     expect(atk.bonusDano).toBe(3 + 2);
+  });
+
+  it('compra de pontos: custo, total 27 e limites 8–15', () => {
+    expect(POINT_BUY_TOTAL).toBe(27);
+    expect(POINT_BUY_MIN).toBe(8);
+    expect(POINT_BUY_MAX).toBe(15);
+    expect([8, 9, 10, 11, 12, 13, 14, 15].map(pointBuyCost)).toEqual([0, 1, 2, 3, 4, 5, 7, 9]);
+    const base = { for: 15, des: 14, con: 13, int: 12, sab: 10, car: 8 };
+    expect(pointBuySpent(base)).toBe(27);
+    expect(pointBuyRemaining(base)).toBe(0);
+    expect(pointBuyRemaining({})).toBe(27);
+  });
+
+  it('compra de pontos reconstrui base a partir dos atributos finais', () => {
+    // Drow: DES +2, CAR +1, escolha de atributo adicional +1 em INT
+    const base = pointBuyBaseFromAbilities({ for: 8, des: 17, con: 10, int: 15, sab: 8, car: 11 }, { des: 2, car: 1 }, 'int');
+    expect(base).toEqual({ for: 8, des: 15, con: 10, int: 14, sab: 8, car: 10 });
+    expect(pointBuySpent(base)).toBe(25);
   });
 });

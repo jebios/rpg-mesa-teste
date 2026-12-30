@@ -11,11 +11,11 @@ O site é publicado da **raiz** do repositório pelo GitHub Pages.
 2. Extraia `rpg-mesa.zip` **dentro** dessa pasta.
 3. Confira que na raiz dela existem:
    - `index.html`, `grimorio.html`, `escudo.html`
-   - pasta `assets/` (arquivos `-v2`)
+   - pasta `assets/` (arquivos `-v3`)
    - pastas `data/`, `icons/`, `public/`, `src/`, `tests/`, `tools/`
    - `manifest.webmanifest`, `sw.js`, `firestore.rules`, `package.json`
 
-> Se o repositório **já tem uma versão antiga** publicada, apague os arquivos antigos de `assets/` (por exemplo `*-v1.*`) e substitua tudo pelos do zip. Não deixe versões misturadas.
+> Se o repositório **já tem uma versão antiga** publicada, apague os arquivos antigos de `assets/` (por exemplo `*-v2.*`) e substitua tudo pelos do zip. Não deixe versões misturadas.
 
 ---
 
@@ -55,7 +55,7 @@ Se o repositório **já existe** com arquivos antigos:
 cd pasta-do-repo
 # copie todo o conteúdo do zip para cá, sobrescrevendo
 git add -A
-git commit -m "Atualiza RPG Mesa para v2"
+git commit -m "Atualiza RPG Mesa para v3"
 git push origin main
 ```
 
@@ -74,7 +74,7 @@ git push origin main
    - `https://SEU-USUARIO.github.io/rpg-mesa/grimorio.html?demo=1`
    - `https://SEU-USUARIO.github.io/rpg-mesa/escudo.html?demo=1`
 
-Se aparecer "404" ou tela "Carregando…", confira se os arquivos `-v2` estão em `assets/` e se `assets/version.txt` contém `2`.
+Se aparecer "404" ou tela "Carregando…", confira se os arquivos `-v3` estão em `assets/` e se `assets/version.txt` contém `3`.
 
 ---
 

@@ -31,6 +31,18 @@ export const profBonus = (level) => 2 + Math.floor((Math.max(1, Number(level) ||
 export const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
 export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 
+// Compra de pontos (D&D 2024): 27 pontos, valores base 8 a 15 antes dos bônus.
+export const POINT_BUY_TOTAL = 27;
+export const POINT_BUY_MIN = 8;
+export const POINT_BUY_MAX = 15;
+export const POINT_BUY_COST = { 8: 0, 9: 1, 10: 2, 11: 3, 12: 4, 13: 5, 14: 7, 15: 9 };
+export const pointBuyCost = (v) => POINT_BUY_COST[clamp(Math.round(Number(v) || POINT_BUY_MIN), POINT_BUY_MIN, POINT_BUY_MAX)] ?? 0;
+export const pointBuySpent = (base = {}) => ABILITIES.reduce((s, a) => s + pointBuyCost(base[a] ?? POINT_BUY_MIN), 0);
+export const pointBuyRemaining = (base = {}) => POINT_BUY_TOTAL - pointBuySpent(base);
+export const pointBuyBaseFromAbilities = (abilities = {}, bonus = {}, extraAttr = '') => Object.fromEntries(
+  ABILITIES.map(a => [a, clamp((Number(abilities[a]) || 10) - (Number(bonus[a]) || 0) - (extraAttr === a ? 1 : 0), POINT_BUY_MIN, POINT_BUY_MAX)])
+);
+
 export const BASE_SPECIES = [
   { id: 'humano', nome: 'Humano', movimento: 9, tamanho: 'Médio', atributos: { for: 1, des: 1, con: 1, int: 1, sab: 1, car: 1 }, tracos: [{ nome: 'Versátil', nivel: 1, desc: 'Aumente todos os seis atributos em 1.' }, { nome: 'Inspiração Heroica', nivel: 1, desc: 'Ganhe um ponto de Inspiração ao iniciar cada dia.' }] },
   { id: 'elfo', nome: 'Elfo', movimento: 9, tamanho: 'Médio', atributos: { des: 2, int: 1 }, tracos: [{ nome: 'Visão no Escuro', nivel: 1, desc: 'Percepção no escuro até 18 metros.' }, { nome: 'Ancestralidade Feérica', nivel: 1, desc: 'Vantagem em salvaguardas contra encanto e não pode ser adormecido por magia.' }] },

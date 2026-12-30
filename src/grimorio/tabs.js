@@ -1,8 +1,10 @@
 import {
   ABILITIES, ABILITY_LABELS, ABILITY_SHORT, ALIGNMENTS, SKILLS,
   BASE_SPECIES, EXTRA_SPECIES, BASE_CLASSES, BASE_SUBCLASSES,
+  POINT_BUY_TOTAL, POINT_BUY_MIN, POINT_BUY_MAX, POINT_BUY_COST,
+  pointBuyCost, pointBuySpent, pointBuyRemaining, pointBuyBaseFromAbilities,
   buildCharacter, derive, speciesSpellsFor, speciesCast, itemBonus,
-  addDamage, addHealing, addTempHp, newBattle, shortRest, longRest, uid, fmt
+  addDamage, addHealing, addTempHp, newBattle, shortRest, longRest, uid, fmt, mod, clamp
 } from '../core/rules.js';
 import { esc, toast, modal, confirmar, promptTexto, hoje, sinal } from '../ui/util.js';
 
@@ -440,6 +442,17 @@ export async function abrirNovoPersonagem(app, salvarChar, setChar, existente = 
   let sp = espList.find(s => s.id === existente?.build?.speciesId) || espList[0];
   let cls = clsList.find(c => c.id === existente?.build?.classes?.[0]?.id) || clsList[0];
   const attrsIniciais = existente?.build?.abilities || Object.fromEntries(ABILITIES.map(a => [a, 10]));
+  const escolhasAtuais = { atributo: '', pericia: '', ...(existente?.build?.especie || {}) };
+  const bonusEspecie = () => {
+    const b = { ...(sp.atributos || {}) };
+    if (escolhasAtuais.atributo) b[escolhasAtuais.atributo] = (b[escolhasAtuais.atributo] || 0) + 1;
+    return b;
+  };
+  let metodo = existente ? (existente.build?.pointBuy?.base ? 'compra' : 'livre') : 'compra';
+  let pbBase = existente?.build?.pointBuy?.base
+    ? { ...Object.fromEntries(ABILITIES.map(a => [a, POINT_BUY_MIN])), ...existente.build.pointBuy.base }
+    : Object.fromEntries(ABILITIES.map(a => [a, POINT_BUY_MIN]));
+  if (existente && !existente.build?.pointBuy?.base) pbBase = pointBuyBaseFromAbilities(attrsIniciais, bonusEspecie(), escolhasAtuais.atributo);
 
   const conteudo = () => `<div class="grid2">
     <div class="field"><label>Nome</label><input id="p-nome" value="${esc(existente?.name || '')}" placeholder="Nome do aventureiro"></div>
@@ -451,7 +464,20 @@ export async function abrirNovoPersonagem(app, salvarChar, setChar, existente = 
   </div>
   <div class="field"><label>Alinhamento</label><select id="p-alin">${ALIGNMENTS.map(a => `<option ${a === (existente?.alinhamento || 'Sem alinhamento') ? 'selected' : ''}>${esc(a)}</option>`).join('')}</select></div>
   <div id="p-escolhas"></div>
-  <h4>Atributos</h4><div class="grid3">${ABILITIES.map(a => `<div><label>${ABILITY_LABELS[a]}</label><input type="number" min="1" max="30" data-attr="${a}" value="${attrsIniciais[a] ?? 10}"></div>`).join('')}</div>
+  <h4>Atributos</h4>
+  <div class="row pb-metodo">
+    <label class="small" style="display:flex;gap:6px;align-items:center;font-weight:600"><input type="radio" name="p-metodo" value="compra" ${metodo === 'compra' ? 'checked' : ''} style="width:auto"> Compra de pontos (${POINT_BUY_TOTAL} pts)</label>
+    <label class="small" style="display:flex;gap:6px;align-items:center;font-weight:600"><input type="radio" name="p-metodo" value="livre" ${metodo === 'livre' ? 'checked' : ''} style="width:auto"> Entrada livre</label>
+  </div>
+  <div id="p-compra" class="${metodo === 'compra' ? '' : 'hide'}">
+    <div class="pb-head"><span class="small muted">Base ${POINT_BUY_MIN}–${POINT_BUY_MAX} antes dos bônus · ${Object.entries(POINT_BUY_COST).map(([v, c]) => `${v}=${c}`).join(', ')}</span><span class="chip gold" id="pb-rest"></span></div>
+    <div id="pb-lista"></div>
+    <div class="row" style="margin-top:8px"><button type="button" class="btn sm" id="pb-distribuir">Distribuir pontos</button><button type="button" class="btn sm" id="pb-zerar">Zerar (${POINT_BUY_MIN})</button></div>
+  </div>
+  <div id="p-livre" class="${metodo === 'livre' ? '' : 'hide'}">
+    <div class="grid3">${ABILITIES.map(a => `<div><label>${ABILITY_LABELS[a]}</label><input type="number" min="1" max="30" data-attr="${a}" value="${attrsIniciais[a] ?? 10}"></div>`).join('')}</div>
+    <div class="small muted" style="margin-top:5px">Valores digitados antes dos bônus de espécie.</div>
+  </div>
   <h4>Perícias</h4><div class="grid3">${SKILLS.map(s => `<label class="small" style="display:flex;gap:6px;align-items:center;font-weight:400"><input type="checkbox" data-skill="${s.id}" style="width:auto" ${(existente?.build?.skillProfs || []).includes(s.id) ? 'checked' : ''}> ${esc(s.nome)}</label>`).join('')}</div>`;
 
   const res = await modal(existente ? 'Editar personagem' : '+ Novo personagem', conteudo(), [
@@ -460,34 +486,95 @@ export async function abrirNovoPersonagem(app, salvarChar, setChar, existente = 
       const escolhas = {};
       w.querySelectorAll('[data-esc]').forEach(s => { escolhas[s.dataset.esc] = s.value; });
       const bonus = sp.atributos || {};
+      const modo = w.querySelector('[name="p-metodo"]:checked')?.value || 'compra';
+      const base = modo === 'compra' ? pbBase : Object.fromEntries(ABILITIES.map(a => [a, Number(w.querySelector(`[data-attr="${a}"]`).value) || 10]));
       const abilities = {};
-      ABILITIES.forEach(a => { abilities[a] = Math.min(30, (Number(w.querySelector(`[data-attr="${a}"]`).value) || 10) + (bonus[a] || 0)); });
+      ABILITIES.forEach(a => { abilities[a] = Math.min(30, (Number(base[a]) || 10) + (bonus[a] || 0)); });
       if (escolhas.atributo) abilities[escolhas.atributo] = Math.min(30, abilities[escolhas.atributo] + 1);
       return {
         name: w.querySelector('#p-nome').value.trim() || 'Aventureiro',
         speciesId: sp.id,
         classes: [{ id: cls.id, level: Number(w.querySelector('#p-nivel').value) || 1, subclassId: w.querySelector('#p-sub').value || undefined }],
-        abilities, skillProfs: [...w.querySelectorAll('[data-skill]:checked')].map(x => x.dataset.skill),
+        abilities,
+        pointBuy: modo === 'compra' ? { base: { ...pbBase }, total: POINT_BUY_TOTAL } : null,
+        skillProfs: [...w.querySelectorAll('[data-skill]:checked')].map(x => x.dataset.skill),
         escolhas, altura: w.querySelector('#p-altura').value.trim(), alinhamento: w.querySelector('#p-alin').value
       };
+    }, validar: w => {
+      if ((w.querySelector('[name="p-metodo"]:checked')?.value || 'compra') !== 'compra') return true;
+      const rest = pointBuyRemaining(pbBase);
+      if (rest !== 0) { toast(`Gaste todos os ${POINT_BUY_TOTAL} pontos (faltam ${rest}).`, 'err'); return false; }
+      return true;
     } }
   ], (w) => {
+    const custoSubida = (v) => pointBuyCost(v + 1) - pointBuyCost(v);
+    const pintarCompra = () => {
+      const rest = pointBuyRemaining(pbBase);
+      const bonus = bonusEspecie();
+      const chip = w.querySelector('#pb-rest');
+      chip.textContent = rest === 0 ? `${POINT_BUY_TOTAL} / ${POINT_BUY_TOTAL} pts gastos ✓` : `${rest} pt${rest === 1 ? '' : 's'} restante${rest === 1 ? '' : 's'}`;
+      chip.className = 'chip ' + (rest === 0 ? 'green' : 'gold');
+      w.querySelector('#pb-lista').innerHTML = ABILITIES.map(a => {
+        const base = pbBase[a];
+        const final = Math.min(30, base + (bonus[a] || 0));
+        const podeSubir = base < POINT_BUY_MAX && custoSubida(base) <= rest;
+        return `<div class="pb-row">
+          <div class="pb-name"><b>${ABILITY_SHORT[a]}</b><span class="muted small"> ${ABILITY_LABELS[a]}</span></div>
+          <button type="button" class="btn sm" data-pb="-" data-a="${a}" ${base <= POINT_BUY_MIN ? 'disabled' : ''} aria-label="Diminuir ${ABILITY_LABELS[a]}">−</button>
+          <span class="pb-val">${base}</span>
+          <button type="button" class="btn sm" data-pb="+" data-a="${a}" ${podeSubir ? '' : 'disabled'} aria-label="Aumentar ${ABILITY_LABELS[a]}">+</button>
+          <div class="pb-final"><span class="muted small">final</span> <b>${final}</b> <span class="muted small">(${fmt(mod(final))})</span></div>
+        </div>`;
+      }).join('');
+    };
     const pintarEscolhas = () => {
       const box = w.querySelector('#p-escolhas');
       box.innerHTML = (sp.escolhas || []).map(ch => `<div class="field"><label>${esc(ch.nome)}</label>
         <select data-esc="${esc(ch.id)}"><option value="">Escolha…</option>${ch.opcoes.map(o => {
           const label = SKILLS.find(s => s.id === o)?.nome || ABILITY_LABELS[o] || o;
-          const atual = existente?.build?.especie?.[ch.id] || '';
+          const atual = escolhasAtuais[ch.id] || '';
           return `<option value="${esc(o)}" ${o === atual ? 'selected' : ''}>${esc(label)}</option>`;
         }).join('')}</select></div>`).join('');
+      box.querySelectorAll('[data-esc]').forEach(s => s.onchange = () => {
+        escolhasAtuais[s.dataset.esc] = s.value;
+        pintarCompra();
+      });
     };
     const pintarSubs = () => {
       const subs = comp.subclasses?.[cls.id] || BASE_SUBCLASSES[cls.id] || [];
       w.querySelector('#p-sub').innerHTML = '<option value="">Nenhuma</option>' + subs.map(s => `<option value="${esc(s.id)}" ${s.id === existente?.build?.classes?.[0]?.subclassId ? 'selected' : ''}>${esc(s.nome)}</option>`).join('');
     };
-    w.querySelector('#p-spec').onchange = e => { sp = espList.find(s => s.id === e.target.value) || sp; pintarEscolhas(); };
+    w.querySelector('#pb-lista').onclick = e => {
+      const btn = e.target.closest('[data-pb]');
+      if (!btn) return;
+      const a = btn.dataset.a, dir = btn.dataset.pb === '+' ? 1 : -1;
+      const atual = pbBase[a], alvo = clamp(atual + dir, POINT_BUY_MIN, POINT_BUY_MAX);
+      if (alvo === atual) return;
+      const custo = pointBuyCost(alvo) - pointBuyCost(atual);
+      if (pointBuyRemaining(pbBase) - custo < 0) return toast('Pontos insuficientes.', 'err');
+      pbBase[a] = alvo;
+      pintarCompra();
+    };
+    w.querySelector('#pb-zerar').onclick = () => { ABILITIES.forEach(a => { pbBase[a] = POINT_BUY_MIN; }); pintarCompra(); };
+    w.querySelector('#pb-distribuir').onclick = () => {
+      let guarda = 0;
+      while (pointBuyRemaining(pbBase) > 0 && guarda++ < 100) {
+        const ordem = [...ABILITIES].sort((x, y) => (Number(y === cls.principal) - Number(x === cls.principal)) || (pbBase[y] - pbBase[x]));
+        const alvo = ordem.find(a => pbBase[a] < POINT_BUY_MAX && custoSubida(pbBase[a]) <= pointBuyRemaining(pbBase));
+        if (!alvo) break;
+        pbBase[alvo] += 1;
+      }
+      pintarCompra();
+    };
+    w.querySelectorAll('[name="p-metodo"]').forEach(r => r.onchange = () => {
+      metodo = r.value;
+      w.querySelector('#p-compra').classList.toggle('hide', metodo !== 'compra');
+      w.querySelector('#p-livre').classList.toggle('hide', metodo !== 'livre');
+    });
+    w.querySelector('#p-spec').onchange = e => { sp = espList.find(s => s.id === e.target.value) || sp; pintarEscolhas(); pintarCompra(); };
     w.querySelector('#p-cls').onchange = e => { cls = clsList.find(c => c.id === e.target.value) || cls; pintarSubs(); };
     pintarEscolhas();
+    pintarCompra();
   });
   if (!res) return;
   const dados = {
@@ -499,6 +586,7 @@ export async function abrirNovoPersonagem(app, salvarChar, setChar, existente = 
     build: {
       ...(existente?.build || {}),
       speciesId: res.speciesId, classes: res.classes, abilities: res.abilities,
+      pointBuy: res.pointBuy,
       skillProfs: res.skillProfs,
       especie: { atributo: res.escolhas.atributo || '', pericia: res.escolhas.pericia || '' }
     }

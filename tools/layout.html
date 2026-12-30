@@ -20,6 +20,13 @@ const medir = async (page, camp, char, abas) => {
     const b=doc.querySelector(`[data-aba="${aba}"]`); if(!b) continue;
     b.click(); await new Promise(r=>setTimeout(r,40)); chk('aba '+aba);
   }
+  if(page.startsWith('grimorio')){
+    doc.querySelector('#voltar')?.click(); await new Promise(r=>setTimeout(r,60));
+    doc.querySelector('#novo-pc')?.click(); await new Promise(r=>setTimeout(r,80));
+    chk('modal compra de pontos');
+    const mb=doc.querySelector('.modal')?.getBoundingClientRect();
+    out.push('  modal width='+(mb?Math.round(mb.width):'ausente'));
+  }
   f.remove();
 };
 await medir('grimorio.html','', 'demo-pc-1', ['combate','ficha','magias','tracos','talentos','itens','mapas','conta']);
